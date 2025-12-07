@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>AES Visualizer</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/main.js" defer></script>
+</head>
+<body>
+  <div class="container">
+    <h1>AES Modes Visualizer</h1>
+    <form action="/encrypt" method="post" class="form-grid" id="mainForm">
+      <input type="hidden" name="operation" id="operationInput" value="encrypt">
+
+      <!-- Mode tabs -->
+      <div class="modes-row" role="tablist" aria-label="AES Mode">
+        <button type="button" class="mode-tab active" data-mode="ECB">ECB</button>
+        <button type="button" class="mode-tab" data-mode="CBC">CBC</button>
+        <button type="button" class="mode-tab" data-mode="CFB">CFB</button>
+        <button type="button" class="mode-tab" data-mode="OFB">OFB</button>
+        <button type="button" class="mode-tab" data-mode="CTR">CTR</button>
+      </div>
+      <input type="hidden" name="mode" id="modeInput" value="ECB">
+
+      <div class="col">
+        <label>Key Size</label>
+        <div class="keysize-seg">
+          <label class="seg active"><input type="radio" name="key_size" value="128" checked>128-bit</label>
+          <label class="seg"><input type="radio" name="key_size" value="192">192-bit</label>
+          <label class="seg"><input type="radio" name="key_size" value="256">256-bit</label>
+        </div>
+
+        <label>Encryption Key (Hex)</label>
+        <div class="input-row">
+          <input id="key_hex" name="key_hex" value="87c5772944f85e1449c73656d959b84be03f5867">
+          <button type="button" class="small generate-btn" id="genKey">🔀 Generate</button>
+        </div>
+        <div class="hint">Format: Hexadecimal characters only (0-9, a-f)</div>
+
+        <div id="ivGroup">
+          <label>Initialization Vector (IV) - Hex</label>
+          <div class="input-row">
+            <input id="iv_hex" name="iv_hex" value="3000b4a3de198554f4f2338a14039988">
+            <button type="button" class="small generate-btn" id="genIV">🔀 Generate</button>
+          </div>
+        </div>
+
+        <div id="counterGroup">
+          <label>Counter (hex, 16 bytes) — used for CTR:</label>
+          <div class="input-row">
+            <input id="counter_hex" name="counter_hex" value="00000000000000000000000000000000">
+            <button type="button" class="small generate-btn" id="genCtr">🔀 Generate</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div id="encryptInputs">
+          <label>Plaintext</label>
+          <textarea name="plaintext" id="plaintext">This is a test message for AES encryption demonstration in EECE 455/632.</textarea>
+        </div>
+
+        <div id="decryptInputs" style="display:none">
+          <label>Ciphertext (hex)</label>
+          <textarea name="cipher_hex" id="cipher_hex">000102030405060708090a0b0c0d0e0f</textarea>
+        </div>
+
+        <div class="actions big-actions">
+          <button type="button" class="button primary big" id="encryptBtn">🔒 Encrypt</button>
+          <button type="button" class="button small big" id="decryptBtn">🔓 Decrypt</button>
+        </div>
+        <div style="height:12px"></div>
+        <div class="note">Padding used: zero bytes + one trailing byte containing pad length (project requirement).</div>
+      </div>
+    </form>
+  </div>
+</body>
+</html>

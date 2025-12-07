@@ -1,0 +1,144 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>AES Result</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/main.js" defer></script>
+</head>
+<body>
+  <div class="container">
+    <div class="header-row">
+      <div>
+        <h1>AES Result</h1>
+        <p class="muted">Mode: <strong>{{trace.mode}}</strong> • Key size: <strong>{{trace.key_size}}</strong></p>
+        <div class="result-actions">
+        </div>
+      </div>
+      <div class="meta">
+        <p><strong>IV:</strong> {{trace.iv}}</p>
+        <p><strong>Counter:</strong> {{trace.counter}}</p>
+      </div>
+    </div>
+
+    <h2>Round keys</h2>
+    <div class="round-keys">
+      {% for rk in trace.round_keys %}
+        <div class="rk">
+          <div class="rk-title">Round {{ loop.index0 }}</div>
+          <div class="rk-words">
+            {% for w in rk %}
+              <div class="word">{{w}}</div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <h2>Block Division</h2>
+    <p class="muted">The input was split into <strong>{{ trace.blocks|length }}</strong> block(s):</p>
+    <div class="block-division-cards">
+      {% for b in trace.blocks %}
+        <div class="block-card" data-block-index="{{ loop.index0 }}">
+          <div class="card-head">
+            <div class="card-title">Block {{ loop.index0 }}</div>
+            <div class="card-actions">
+              <button class="small copy-plain" data-hex="{{ b.plain }}">Copy Plain</button>
+              <button class="small copy-cipher" data-hex="{{ b.cipher }}">Copy Cipher</button>
+              <button class="small toggle-detail" data-block-index="{{ loop.index0 }}">Show</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-row"><strong>Plain:</strong> <code class="hex-preview">{{ b.plain[:48] }}{% if b.plain|length > 48 %}…{% endif %}</code></div>
+            <div class="card-row"><strong>Cipher:</strong> <code class="hex-preview">{{ b.cipher[:48] }}{% if b.cipher|length > 48 %}…{% endif %}</code></div>
+            <div class="card-detail" style="display:none;">
+              <div><strong>Full Plain (hex):</strong> <code class="full-plain">{{ b.plain }}</code></div>
+              <div><strong>Full Cipher (hex):</strong> <code class="full-cipher">{{ b.cipher }}</code></div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <h2>Blocks</h2>
+    {% for b in trace.blocks %}
+      <div class="block" data-block-index="{{ loop.index0 }}">
+        <div class="block-head">
+          <div>Block {{ loop.index0 }} — Plain: <code>{{b.plain}}</code></div>
+          <div>Cipher: <code>{{b.cipher}}</code></div>
+        </div>
+        <div class="actions">
+          <button type="button" class="small show-steps-btn" data-block-index="{{ loop.index0 }}">Show Steps</button>
+        </div>
+        <div class="note relation-row">
+          {% if trace.mode == 'CBC' %}
+            {% if loop.index0 == 0 %}
+              <span class="badge">XOR with IV</span>
+            {% else %}
+              <span class="badge">Uses previous ciphertext (Block {{ loop.index0 - 1 }})</span>
+            {% endif %}
+          {% elif trace.mode == 'CFB' %}
+            {% if loop.index0 == 0 %}
+              <span class="badge">Feedback: IV → keystream</span>
+            {% else %}
+              <span class="badge">Feedback: prev ciphertext → keystream</span>
+            {% endif %}
+          {% elif trace.mode == 'OFB' %}
+            <span class="badge">Output Feedback: keystream independent of plaintext</span>
+          {% elif trace.mode == 'CTR' %}
+            <span class="badge">Counter-based keystream (block {{ loop.index0 }})</span>
+          {% else %}
+            <span class="badge">Independent block (ECB)</span>
+          {% endif %}
+        </div>
+
+        <div class="grid states-grid steps-visible">
+        {% if b.steps is defined %}
+          {% for step in b.steps %}
+            <div class="state-wrap">
+              <div class="state-label">{{ step.label if step.label is defined else ('Step ' ~ loop.index0) }}</div>
+              <table class="state">
+                {% for row in step.matrix %}
+                <tr>
+                  {% for v in row %}
+                  <td>{{v}}</td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </table>
+            </div>
+          {% endfor %}
+        {% else %}
+          {% for s in b.states %}
+            <div class="state-wrap">
+              <div class="state-label">Step {{ loop.index0 }}</div>
+              <table class="state">
+                {% for row in s %}
+                <tr>
+                  {% for v in row %}
+                  <td>{{v}}</td>
+                  {% endfor %}
+                </tr>
+                {% endfor %}
+              </table>
+            </div>
+          {% endfor %}
+        {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+
+    <p class="actions"><a href="/">Back</a></p>
+    {% if trace.operation == 'decrypt' %}
+      <div class="decrypt-result">
+        <h3>Decrypted text (UTF-8 if available)</h3>
+        {% if trace.decrypted_text %}
+          <pre>{{ trace.decrypted_text }}</pre>
+        {% else %}
+          <p class="muted">Unable to decode plaintext as UTF-8 — raw hex output shown per-block.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</body>
+</html>
