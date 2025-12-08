@@ -1,0 +1,307 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>{{ mode }} Mode - AES Visualizer</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    .info-container { max-width: 1200px; margin: 28px auto; background: rgba(255,255,255,0.92); padding: 32px; border-radius: 16px; box-shadow: 0 18px 40px rgba(15,23,42,0.08); }
+    .info-hero { margin-bottom: 24px; }
+    .info-hero h1 { font-size: 2.2rem; margin: 0 0 12px 0; color: #047857; }
+    .info-section { margin: 28px 0; }
+    .info-section h2 { color: #065f46; margin-bottom: 12px; font-size: 1.5rem; }
+    .info-section p { line-height: 1.7; color: #374151; margin: 8px 0; }
+    .visual-block { background: linear-gradient(180deg, #f0fdf4, #ecfdf5); border: 1px solid rgba(5,150,105,0.2); border-radius: 12px; padding: 18px; margin: 16px 0; }
+    .visual-block h3 { color: #065f46; margin: 0 0 10px 0; font-size: 1.2rem; }
+    .diagram { font-family: monospace; background: #fff; padding: 14px; border-radius: 8px; overflow-x: auto; margin: 10px 0; border: 1px solid #d1fae5; }
+    .diagram-img { width: 100%; max-width: 720px; border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,0.08); border: 1px solid #d1fae5; }
+    .param-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    .param-table th, .param-table td { border: 1px solid #d1fae5; padding: 10px; text-align: left; color: #0f172a; }
+    .param-table th { background: linear-gradient(90deg, #10b981, #059669); color: #fff; font-weight: 700; }
+    .param-table td { background: #fff; }
+    .back-btn { display: inline-block; margin-top: 24px; padding: 12px 20px; background: linear-gradient(90deg, #10b981, #059669); color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; box-shadow: 0 8px 18px rgba(16,185,129,0.3); }
+    .back-btn:hover { box-shadow: 0 10px 24px rgba(16,185,129,0.4); }
+    .diff-span { color: #b91c1c; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="info-container">
+    <div class="info-hero">
+      <h1>{{ mode }} Mode - AES Block Cipher Mode of Operation</h1>
+      {% set mode_names = {'ECB': 'Electronic Codebook', 'CBC': 'Cipher Block Chaining', 'CFB': 'Cipher Feedback', 'OFB': 'Output Feedback', 'CTR': 'Counter'} %}
+      <p class="muted">Learn how {{ mode }} ({{ mode_names[mode] }}) works, its parameters, security properties, and typical use cases.</p>
+    </div>
+
+    {% if mode == 'ECB' %}
+      <div class="info-section">
+        <h2>Overview</h2>
+        <p><strong>ECB (Electronic Codebook)</strong> is the simplest block cipher mode. Each plaintext block is encrypted independently using the same key, producing a ciphertext block.</p>
+      </div>
+
+      <div class="visual-block">
+        <h3>Encryption Diagram</h3>
+        <img class="diagram-img" src="/images/ECB-E.png" alt="ECB encryption diagram">
+      </div>
+
+      <div class="visual-block">
+        <h3>Decryption Diagram</h3>
+        <img class="diagram-img" src="/images/ECB-D.png" alt="ECB decryption diagram">
+      </div>
+
+      <div class="info-section">
+        <h2>Parameters</h2>
+        <table class="param-table">
+          <tr><th>Parameter</th><th>Description</th></tr>
+          <tr><td>Key</td><td>128, 192, or 256-bit secret key</td></tr>
+          <tr><td>Block Size</td><td>128 bits (16 bytes) per block</td></tr>
+          <tr><td>IV/Nonce</td><td>Not used</td></tr>
+        </table>
+      </div>
+
+      <div class="info-section">
+        <h2>Security Properties</h2>
+        <p><strong>⚠️ Not recommended for general use:</strong> ECB does not hide data patterns. Identical plaintext blocks encrypt to identical ciphertext blocks, revealing structure.</p>
+        <p><strong>Avalanche Effect:</strong> Limited – only within a single block. Changing one bit in a block changes the entire ciphertext of that block, but does not affect other blocks.</p>
+        <p><strong>Use Cases:</strong> Rarely used in practice except for encrypting single blocks (e.g., random keys) or very specific constrained scenarios.</p>
+      </div>
+
+    {% elif mode == 'CBC' %}
+      <div class="info-section">
+        <h2>Overview</h2>
+        <p><strong>CBC (Cipher Block Chaining)</strong> chains blocks together: each plaintext block is XORed with the previous ciphertext block before encryption. The first block uses an Initialization Vector (IV).</p>
+      </div>
+
+      <div class="visual-block">
+        <h3>Encryption Diagram</h3>
+        <img class="diagram-img" src="/images/CBC-E.png" alt="CBC encryption diagram">
+      </div>
+
+      <div class="visual-block">
+        <h3>Decryption Diagram</h3>
+        <img class="diagram-img" src="/images/CBC-D.png" alt="CBC decryption diagram">
+      </div>
+
+      <div class="info-section">
+        <h2>Parameters</h2>
+        <table class="param-table">
+          <tr><th>Parameter</th><th>Description</th></tr>
+          <tr><td>Key</td><td>128, 192, or 256-bit secret key</td></tr>
+          <tr><td>Block Size</td><td>128 bits (16 bytes) per block</td></tr>
+          <tr><td>IV</td><td>128-bit random Initialization Vector (must be unpredictable)</td></tr>
+        </table>
+      </div>
+
+      <div class="info-section">
+        <h2>Security Properties</h2>
+        <p><strong>✅ Widely used:</strong> CBC is a standard mode suitable for encrypting data at rest when combined with authentication (e.g., HMAC).</p>
+        <p><strong>Avalanche Effect:</strong> Strong – a change in one plaintext block affects that block's ciphertext and all subsequent ciphertext blocks due to chaining.</p>
+        <p><strong>Use Cases:</strong> File encryption, disk encryption, secure communication (often with authentication).</p>
+        <p><strong>Note:</strong> Requires padding; susceptible to padding oracle attacks if not authenticated.</p>
+      </div>
+
+    {% elif mode == 'CFB' %}
+      <div class="info-section">
+        <h2>Overview</h2>
+        <p><strong>CFB (Cipher Feedback)</strong> turns a block cipher into a self-synchronizing stream cipher. The previous ciphertext block is encrypted to produce a keystream, which is XORed with the plaintext.</p>
+      </div>
+
+      <div class="visual-block">
+        <h3>Encryption Diagram</h3>
+        <img class="diagram-img" src="/images/CFB-E.png" alt="CFB encryption diagram">
+      </div>
+
+      <div class="visual-block">
+        <h3>Decryption Diagram</h3>
+        <img class="diagram-img" src="/images/CFB-D.png" alt="CFB decryption diagram">
+      </div>
+
+      <div class="info-section">
+        <h2>Parameters</h2>
+        <table class="param-table">
+          <tr><th>Parameter</th><th>Description</th></tr>
+          <tr><td>Key</td><td>128, 192, or 256-bit secret key</td></tr>
+          <tr><td>Block Size</td><td>128 bits (16 bytes) per block</td></tr>
+          <tr><td>IV</td><td>128-bit random Initialization Vector</td></tr>
+        </table>
+      </div>
+
+      <div class="info-section">
+        <h2>Security Properties</h2>
+        <p><strong>✅ Stream-like operation:</strong> CFB allows encryption of data without padding (can handle arbitrary lengths).</p>
+        <p><strong>Avalanche Effect:</strong> Moderate – a bit change in plaintext affects the current and all subsequent ciphertext blocks.</p>
+        <p><strong>Use Cases:</strong> Streaming data encryption, situations where block alignment is difficult.</p>
+        <p><strong>Note:</strong> Errors propagate; a corrupted ciphertext bit affects decryption of current and next block.</p>
+      </div>
+
+    {% elif mode == 'OFB' %}
+      <div class="info-section">
+        <h2>Overview</h2>
+        <p><strong>OFB (Output Feedback)</strong> generates a keystream by repeatedly encrypting the previous output (starting with the IV). The keystream is XORed with plaintext to produce ciphertext.</p>
+      </div>
+
+      <div class="visual-block">
+        <h3>Encryption Diagram</h3>
+        <img class="diagram-img" src="/images/OFB-E.png" alt="OFB encryption diagram">
+      </div>
+
+      <div class="visual-block">
+        <h3>Decryption Diagram</h3>
+        <img class="diagram-img" src="/images/OFB-D.png" alt="OFB decryption diagram">
+      </div>
+
+      <div class="info-section">
+        <h2>Parameters</h2>
+        <table class="param-table">
+          <tr><th>Parameter</th><th>Description</th></tr>
+          <tr><td>Key</td><td>128, 192, or 256-bit secret key</td></tr>
+          <tr><td>Block Size</td><td>128 bits (16 bytes) per block</td></tr>
+          <tr><td>IV</td><td>128-bit random Initialization Vector (must be unique per message)</td></tr>
+        </table>
+      </div>
+
+      <div class="info-section">
+        <h2>Security Properties</h2>
+        <p><strong>✅ No error propagation:</strong> A bit flip in ciphertext only affects the corresponding plaintext bit during decryption.</p>
+        <p><strong>Avalanche Effect:</strong> Limited to keystream generation; plaintext changes do not affect other blocks' ciphertexts structurally.</p>
+        <p><strong>Use Cases:</strong> Streaming encryption where error propagation must be minimized (e.g., noisy channels).</p>
+        <p><strong>Note:</strong> Keystream must never be reused (unique IV per message is critical).</p>
+      </div>
+
+    {% elif mode == 'CTR' %}
+      <div class="info-section">
+        <h2>Overview</h2>
+        <p><strong>CTR (Counter)</strong> mode encrypts a counter value (incremented for each block) to generate a keystream, which is XORed with plaintext. It turns a block cipher into a stream cipher.</p>
+      </div>
+
+      <div class="visual-block">
+        <h3>Encryption Diagram</h3>
+        <img class="diagram-img" src="/images/CTR-E.png" alt="CTR encryption diagram">
+      </div>
+
+      <div class="visual-block">
+        <h3>Decryption Diagram</h3>
+        <img class="diagram-img" src="/images/CTR-D.png" alt="CTR decryption diagram">
+      </div>
+
+      <div class="info-section">
+        <h2>Parameters</h2>
+        <table class="param-table">
+          <tr><th>Parameter</th><th>Description</th></tr>
+          <tr><td>Key</td><td>128, 192, or 256-bit secret key</td></tr>
+          <tr><td>Block Size</td><td>128 bits (16 bytes) per block</td></tr>
+          <tr><td>Counter/Nonce</td><td>128-bit counter value (incremented per block; must be unique per message)</td></tr>
+        </table>
+      </div>
+
+      <div class="info-section">
+        <h2>Security Properties</h2>
+        <p><strong>✅ Highly parallel:</strong> Each block can be encrypted/decrypted independently, enabling parallelization.</p>
+        <p><strong>Avalanche Effect:</strong> Limited to keystream generation; plaintext bits are XORed independently.</p>
+        <p><strong>Use Cases:</strong> High-performance encryption (parallelizable), disk encryption, network protocols (e.g., IPsec, TLS).</p>
+        <p><strong>Note:</strong> Counter/nonce must never repeat for the same key; typically uses a nonce + counter structure.</p>
+      </div>
+
+    {% endif %}
+
+    {% if mode == 'ECB' %}
+      <div class="info-section">
+        <h2>Avalanche Example (AES-128, ECB)</h2>
+        <p>Key <code>000102030405060708090a0b0c0d0e0f</code>; three 16-byte blocks; IV unused.</p>
+        <table class="param-table">
+          <tr><th>Block</th><th>Plaintext</th><th>Ciphertext</th></tr>
+          <tr><td>1</td><td><code>00112233445566778899aabbccddeeff</code></td><td><code>69c4e0d86a7b0430d8cdb78070b4c55a</code></td></tr>
+          <tr><td>2</td><td><code>112233445566778899aabbccddeeff00</code></td><td><code>0dbedd87a7840ae695de334e94d35e50</code></td></tr>
+          <tr><td>3</td><td><code>aabbccddeeff00112233445566778899</code></td><td><code>a0ccf098a39dd26541068a6e945f2938</code></td></tr>
+          <tr><th colspan="3">Flip 1 bit in block 1 (first byte)</th></tr>
+          <tr><td>1 (mutated)</td><td><code><span style="color:#b91c1c">01</span>112233445566778899aabbccddeeff</code></td><td><code>a556156c72876577f67f95a9d9e640a7</code></td></tr>
+          <tr><td>2</td><td>unchanged</td><td><code>0dbedd87a7840ae695de334e94d35e50</code></td></tr>
+          <tr><td>3</td><td>unchanged</td><td><code>a0ccf098a39dd26541068a6e945f2938</code></td></tr>
+          <tr><th colspan="3">Combined ciphertexts</th></tr>
+          <tr><td colspan="3"><code>69c4e0d86a7b0430d8cdb78070b4c55a0dbedd87a7840ae695de334e94d35e50a0ccf098a39dd26541068a6e945f2938</code></td></tr>
+          <tr><td colspan="3"><code><span class="diff-span">a556156c72876577f67f95a9d9e640a7</span>0dbedd87a7840ae695de334e94d35e50a0ccf098a39dd26541068a6e945f2938</code></td></tr>
+          <tr><td colspan="3"><strong>Change:</strong> 62 of 384 bits flipped (~16.15%)</td></tr>
+        </table>
+        <p><strong>Observation:</strong> Avalanche stays within the mutated block; other blocks are untouched because ECB blocks are independent.</p>
+      </div>
+    {% elif mode == 'CBC' %}
+      <div class="info-section">
+        <h2>Avalanche Example (AES-128, CBC)</h2>
+        <p>Key <code>000102030405060708090a0b0c0d0e0f</code>; IV = 16 zero bytes; same three blocks.</p>
+        <table class="param-table">
+          <tr><th>Block</th><th>Plaintext</th><th>Ciphertext</th></tr>
+          <tr><td>1</td><td><code>00112233445566778899aabbccddeeff</code></td><td><code>69c4e0d86a7b0430d8cdb78070b4c55a</code></td></tr>
+          <tr><td>2</td><td><code>112233445566778899aabbccddeeff00</code></td><td><code>469ba2c6bccec2284336d51130b0d70e</code></td></tr>
+          <tr><td>3</td><td><code>aabbccddeeff00112233445566778899</code></td><td><code>8d099e9cc656c89526a4d4ddc9895be9</code></td></tr>
+          <tr><th colspan="3">Flip 1 bit in block 1 (first byte)</th></tr>
+          <tr><td>1 (mutated)</td><td><code><span style="color:#b91c1c">01</span>112233445566778899aabbccddeeff</code></td><td><code>a556156c72876577f67f95a9d9e640a7</code></td></tr>
+          <tr><td>2</td><td>unchanged</td><td><code>dde89ca9457f8eb4543a3dd25216b58b</code></td></tr>
+          <tr><td>3</td><td>unchanged</td><td><code>9d1ecaa260891682fceedc8408cac749</code></td></tr>
+          <tr><th colspan="3">Combined ciphertexts</th></tr>
+          <tr><td colspan="3"><code>69c4e0d86a7b0430d8cdb78070b4c55a469ba2c6bccec2284336d51130b0d70e8d099e9cc656c89526a4d4ddc9895be9</code></td></tr>
+          <tr><td colspan="3"><code><span class="diff-span">a556156c72876577f67f95a9d9e640a7</span><span class="diff-span">dde89ca9457f8eb4543a3dd25216b58b</span><span class="diff-span">9d1ecaa260891682fceedc8408cac749</span></code></td></tr>
+          <tr><td colspan="3"><strong>Change:</strong> 186 of 384 bits flipped (~48.44%). CBC chaining pushes the flip through all following blocks.</td></tr>
+        </table>
+      </div>
+    {% elif mode == 'CFB' %}
+      <div class="info-section">
+        <h2>Avalanche Example (AES-128, CFB)</h2>
+        <p>Key <code>000102030405060708090a0b0c0d0e0f</code>; IV = 16 zero bytes; same three blocks.</p>
+        <table class="param-table">
+          <tr><th>Block</th><th>Plaintext</th><th>Ciphertext</th></tr>
+          <tr><td>1</td><td><code>00112233445566778899aabbccddeeff</code></td><td><code>c6b01904c3da3df5e7d62bd96d153686</code></td></tr>
+          <tr><td>2</td><td><code>112233445566778899aabbccddeeff00</code></td><td><code>9c6fc2864cb1b0f8d07e5155b109514c</code></td></tr>
+          <tr><td>3</td><td><code>aabbccddeeff00112233445566778899</code></td><td><code>6e8373fb93991058df3498f487dd790c</code></td></tr>
+          <tr><th colspan="3">Flip 1 bit in block 1 (first byte)</th></tr>
+          <tr><td>1 (mutated)</td><td><code><span style="color:#b91c1c">01</span>112233445566778899aabbccddeeff</code></td><td><code>c7b01904c3da3df5e7d62bd96d153686</code></td></tr>
+          <tr><td>2</td><td>unchanged</td><td><code>8634501bfc2b8187b50fa70f0cee51b7</code></td></tr>
+          <tr><td>3</td><td>unchanged</td><td><code>e842dd46da0d3b3d469a2c46104b0082</code></td></tr>
+          <tr><th colspan="3">Combined ciphertexts</th></tr>
+          <tr><td colspan="3"><code>c6b01904c3da3df5e7d62bd96d1536869c6fc2864cb1b0f8d07e5155b109514c6e8373fb93991058df3498f487dd790c</code></td></tr>
+          <tr><td colspan="3"><code><span class="diff-span">c7b01904c3da3df5e7d62bd96d153686</span><span class="diff-span">8634501bfc2b8187b50fa70f0cee51b7</span><span class="diff-span">e842dd46da0d3b3d469a2c46104b0082</span></code></td></tr>
+          <tr><td colspan="3"><strong>Change:</strong> 137 of 384 bits flipped (~35.68%). Error propagates into subsequent blocks via feedback.</td></tr>
+        </table>
+      </div>
+    {% elif mode == 'OFB' %}
+      <div class="info-section">
+        <h2>Avalanche Example (AES-128, OFB)</h2>
+        <p>Key <code>000102030405060708090a0b0c0d0e0f</code>; IV = 16 zero bytes; same three blocks. Keystream is independent of plaintext.</p>
+        <table class="param-table">
+          <tr><th>Block</th><th>Plaintext</th><th>Ciphertext</th></tr>
+          <tr><td>1</td><td><code>00112233445566778899aabbccddeeff</code></td><td><code>c6b01904c3da3df5e7d62bd96d153686</code></td></tr>
+          <tr><td>2</td><td><code>112233445566778899aabbccddeeff00</code></td><td><code>bebfaa62a2bcbff90b1b7fd8e7377658</code></td></tr>
+          <tr><td>3</td><td><code>aabbccddeeff00112233445566778899</code></td><td><code>b7901c9c57fcbc4e80efe562ebb67b7b</code></td></tr>
+          <tr><th colspan="3">Flip 1 bit in block 1 (first byte)</th></tr>
+          <tr><td>1 (mutated)</td><td><code><span style="color:#b91c1c">01</span>112233445566778899aabbccddeeff</code></td><td><code>c7b01904c3da3df5e7d62bd96d153686</code></td></tr>
+          <tr><td>2</td><td>unchanged</td><td><code>bebfaa62a2bcbff90b1b7fd8e7377658</code></td></tr>
+          <tr><td>3</td><td>unchanged</td><td><code>b7901c9c57fcbc4e80efe562ebb67b7b</code></td></tr>
+          <tr><th colspan="3">Combined ciphertexts</th></tr>
+          <tr><td colspan="3"><code>c6b01904c3da3df5e7d62bd96d153686bebfaa62a2bcbff90b1b7fd8e7377658b7901c9c57fcbc4e80efe562ebb67b7b</code></td></tr>
+          <tr><td colspan="3"><code><span class="diff-span">c7</span>b01904c3da3df5e7d62bd96d153686bebfaa62a2bcbff90b1b7fd8e7377658b7901c9c57fcbc4e80efe562ebb67b7b</code></td></tr>
+          <tr><td colspan="3"><strong>Change:</strong> 1 of 384 bits flipped (~0.26%). Only the flipped bit changes; no cross-block propagation.</td></tr>
+        </table>
+      </div>
+    {% elif mode == 'CTR' %}
+      <div class="info-section">
+        <h2>Avalanche Example (AES-128, CTR)</h2>
+        <p>Key <code>000102030405060708090a0b0c0d0e0f</code>; Counter starts at 16 zero bytes; same three blocks. Each counter block is independent.</p>
+        <table class="param-table">
+          <tr><th>Block</th><th>Plaintext</th><th>Ciphertext</th></tr>
+          <tr><td>1</td><td><code>00112233445566778899aabbccddeeff</code></td><td><code>c6b01904c3da3df5e7d62bd96d153686</code></td></tr>
+          <tr><td>2</td><td><code>112233445566778899aabbccddeeff00</code></td><td><code>626420d1c0a6c396d0d1062fb81ad20a</code></td></tr>
+          <tr><td>3</td><td><code>aabbccddeeff00112233445566778899</code></td><td><code>e36d4b8e7764a69dc1ba3e3d06f63804</code></td></tr>
+          <tr><th colspan="3">Flip 1 bit in block 1 (first byte)</th></tr>
+          <tr><td>1 (mutated)</td><td><code><span style="color:#b91c1c">01</span>112233445566778899aabbccddeeff</code></td><td><code>c7b01904c3da3df5e7d62bd96d153686</code></td></tr>
+          <tr><td>2</td><td>unchanged</td><td><code>626420d1c0a6c396d0d1062fb81ad20a</code></td></tr>
+          <tr><td>3</td><td>unchanged</td><td><code>e36d4b8e7764a69dc1ba3e3d06f63804</code></td></tr>
+          <tr><th colspan="3">Combined ciphertexts</th></tr>
+          <tr><td colspan="3"><code>c6b01904c3da3df5e7d62bd96d153686626420d1c0a6c396d0d1062fb81ad20ae36d4b8e7764a69dc1ba3e3d06f63804</code></td></tr>
+          <tr><td colspan="3"><code><span class="diff-span">c7</span>b01904c3da3df5e7d62bd96d153686626420d1c0a6c396d0d1062fb81ad20ae36d4b8e7764a69dc1ba3e3d06f63804</code></td></tr>
+          <tr><td colspan="3"><strong>Change:</strong> 1 of 384 bits flipped (~0.26%). CTR behaves like a stream cipher; bit flips are local.</td></tr>
+        </table>
+      </div>
+    {% endif %}
+
+    <a href="/" class="back-btn">← Back to main page</a>
+  </div>
+</body>
+</html>

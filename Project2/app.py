@@ -1,25 +1,19 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for, send_from_directory
 from aes import AES, hex_to_bytes, bytes_to_hex, pad_with_count, unpad_with_count
 
 app = Flask(__name__)
 
 MODES = ['ECB', 'CBC', 'CFB', 'OFB', 'CTR']
-
-@app.route('/', methods=['GET'])
-def index():
-    return render_template('index.html', modes=MODES)
-
-@app.route('/encrypt', methods=['POST'])
-def encrypt():
+def build_trace_from_form(form):
     # operation: encrypt or decrypt
-    operation = request.form.get('operation', 'encrypt')
-    mode = request.form.get('mode')
-    key_hex = request.form.get('key_hex', '')
-    key_size = int(request.form.get('key_size', '128'))
-    plaintext = request.form.get('plaintext', '')
-    cipher_hex = request.form.get('cipher_hex', '')
-    iv_hex = request.form.get('iv_hex', '00000000000000000000000000000000')
-    counter_hex = request.form.get('counter_hex', '00000000000000000000000000000000')
+    operation = form.get('operation', 'encrypt')
+    mode = form.get('mode', 'ECB')
+    key_hex = form.get('key_hex', '')
+    key_size = int(form.get('key_size', '128'))
+    plaintext = form.get('plaintext', '')
+    cipher_hex = form.get('cipher_hex', '')
+    iv_hex = form.get('iv_hex', '00000000000000000000000000000000')
+    counter_hex = form.get('counter_hex', '00000000000000000000000000000000')
 
     key = hex_to_bytes(key_hex)
     iv = hex_to_bytes(iv_hex)
@@ -39,7 +33,6 @@ def encrypt():
     prev_cipher = iv
     ctr = int.from_bytes(counter, 'big')
 
-        # Build a structured list of labeled steps for visualization
     # prepare blocks depending on operation
     if operation == 'encrypt':
         data = plaintext.encode('utf-8')
@@ -52,19 +45,12 @@ def encrypt():
         try:
             cbytes = bytes.fromhex(ch)
         except Exception:
-            return "Invalid cipher hex", 400
+            raise ValueError("Invalid cipher hex")
         if len(cbytes) % 16 != 0:
-            return "Ciphertext length must be multiple of 16 bytes", 400
+            raise ValueError("Ciphertext length must be multiple of 16 bytes")
         blocks = [cbytes[i:i+16] for i in range(0, len(cbytes), 16)]
 
     for i, block in enumerate(blocks):
-        def block_to_hex_matrix(b):
-            st = [[0]*4 for _ in range(4)]
-            for ci in range(4):
-                for r in range(4):
-                    st[r][ci] = b[ci*4 + r]
-            return aes.state_to_hex_matrix(st)
-
         block_trace = {}
         if operation == 'encrypt':
             block_trace['plain'] = bytes_to_hex(block)
@@ -89,7 +75,7 @@ def encrypt():
                 out = bytes(a ^ b for a, b in zip(keystream, block))
                 ctr += 1
             else:
-                return "Unsupported mode", 400
+                raise ValueError("Unsupported mode")
 
             block_trace['cipher'] = bytes_to_hex(out)
             # Build labeled steps for encryption tracing
@@ -134,7 +120,7 @@ def encrypt():
                 out = bytes(a ^ b for a, b in zip(block, keystream))
                 ctr += 1
             else:
-                return "Unsupported mode", 400
+                raise ValueError("Unsupported mode")
 
             block_trace['plain'] = bytes_to_hex(out)
             # Build labeled steps for decryption tracing
@@ -164,9 +150,49 @@ def encrypt():
             trace['decrypted_text'] = unp.decode('utf-8')
         except Exception:
             trace['decrypted_text'] = None
+        trace['combined_plain_hex'] = ''.join(b['plain'] for b in trace['blocks'])
+    else:
+        trace['combined_cipher_hex'] = ''.join(b['cipher'] for b in trace['blocks'])
 
     trace['operation'] = operation
+    return trace
+
+@app.route('/', methods=['GET', 'POST'])
+def index():
+    trace = None
+    error = None
+    form_data = {}
+    if request.method == 'POST':
+        form_data = request.form
+        try:
+            trace = build_trace_from_form(request.form)
+        except ValueError as exc:
+            error = str(exc)
+    return render_template('index.html', modes=MODES, trace=trace, error=error, form_data=form_data)
+
+@app.route('/encrypt', methods=['POST'])
+def encrypt():
+    try:
+        trace = build_trace_from_form(request.form)
+    except ValueError as exc:
+        return str(exc), 400
     return render_template('result.html', trace=trace)
+
+@app.route('/mode-info/<mode>')
+def mode_info(mode):
+    if mode not in MODES:
+        return "Invalid mode", 404
+    return render_template('mode_info.html', mode=mode)
+
+@app.route('/images/<path:filename>')
+def images(filename):
+    # Serve images from the images directory
+    response = send_from_directory('images', filename)
+    # Disable caching so updated diagrams show immediately
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    response.headers['Pragma'] = 'no-cache'
+    response.headers['Expires'] = '0'
+    return response
 
 if __name__ == '__main__':
     app.run(debug=True)

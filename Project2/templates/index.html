@@ -8,69 +8,140 @@
 </head>
 <body>
   <div class="container">
-    <h1>AES Modes Visualizer</h1>
-    <form action="/encrypt" method="post" class="form-grid" id="mainForm">
-      <input type="hidden" name="operation" id="operationInput" value="encrypt">
-
-      <!-- Mode tabs -->
-      <div class="modes-row" role="tablist" aria-label="AES Mode">
-        <button type="button" class="mode-tab active" data-mode="ECB">ECB</button>
-        <button type="button" class="mode-tab" data-mode="CBC">CBC</button>
-        <button type="button" class="mode-tab" data-mode="CFB">CFB</button>
-        <button type="button" class="mode-tab" data-mode="OFB">OFB</button>
-        <button type="button" class="mode-tab" data-mode="CTR">CTR</button>
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Interactive AES classroom</p>
+        <h1>AES Modes Visualizer</h1>
       </div>
-      <input type="hidden" name="mode" id="modeInput" value="ECB">
+    </div>
 
-      <div class="col">
-        <label>Key Size</label>
-        <div class="keysize-seg">
-          <label class="seg active"><input type="radio" name="key_size" value="128" checked>128-bit</label>
-          <label class="seg"><input type="radio" name="key_size" value="192">192-bit</label>
-          <label class="seg"><input type="radio" name="key_size" value="256">256-bit</label>
-        </div>
+    <form action="/" method="post" id="mainForm">
+      {% set selected_operation = trace.operation if trace else (form_data.get('operation', 'encrypt') if form_data else 'encrypt') %}
+      <input type="hidden" name="operation" id="operationInput" value="{{ selected_operation }}">
+      {% set selected_mode = (trace.mode if trace else (form_data.get('mode') if form_data else 'ECB')) %}
+      <input type="hidden" name="mode" id="modeInput" value="{{ selected_mode }}">
 
-        <label>Encryption Key (Hex)</label>
-        <div class="input-row">
-          <input id="key_hex" name="key_hex" value="87c5772944f85e1449c73656d959b84be03f5867">
-          <button type="button" class="small generate-btn" id="genKey">🔀 Generate</button>
-        </div>
-        <div class="hint">Format: Hexadecimal characters only (0-9, a-f)</div>
-
-        <div id="ivGroup">
-          <label>Initialization Vector (IV) - Hex</label>
-          <div class="input-row">
-            <input id="iv_hex" name="iv_hex" value="3000b4a3de198554f4f2338a14039988">
-            <button type="button" class="small generate-btn" id="genIV">🔀 Generate</button>
+      <div class="panel mode-panel">
+        <div class="panel-head">
+          <div>
+            <p class="label">Mode</p>
+            <h3>Choose block mode</h3>
+          </div>
+          <div class="op-toggle" aria-label="Operation">
+            <button type="button" class="op-btn {% if selected_operation=='encrypt' %}active{% endif %}" data-op="encrypt" id="opEncryptToggle">Encrypt</button>
+            <button type="button" class="op-btn {% if selected_operation=='decrypt' %}active{% endif %}" data-op="decrypt" id="opDecryptToggle">Decrypt</button>
           </div>
         </div>
-
-        <div id="counterGroup">
-          <label>Counter (hex, 16 bytes) — used for CTR:</label>
-          <div class="input-row">
-            <input id="counter_hex" name="counter_hex" value="00000000000000000000000000000000">
-            <button type="button" class="small generate-btn" id="genCtr">🔀 Generate</button>
-          </div>
+        <div class="modes-row" role="tablist" aria-label="AES Mode">
+          <button type="button" class="mode-tab {% if selected_mode=='ECB' %}active{% endif %}" data-mode="ECB">ECB</button>
+          <button type="button" class="mode-tab {% if selected_mode=='CBC' %}active{% endif %}" data-mode="CBC">CBC</button>
+          <button type="button" class="mode-tab {% if selected_mode=='CFB' %}active{% endif %}" data-mode="CFB">CFB</button>
+          <button type="button" class="mode-tab {% if selected_mode=='OFB' %}active{% endif %}" data-mode="OFB">OFB</button>
+          <button type="button" class="mode-tab {% if selected_mode=='CTR' %}active{% endif %}" data-mode="CTR">CTR</button>
+        </div>
+        <div class="info-btn-row-left">
+          <button type="button" class="info-btn" id="modeInfoBtn">📚 Learn about <span id="modeNameSpan">{{ selected_mode }}</span> mode</button>
         </div>
       </div>
 
-      <div class="col">
-        <div id="encryptInputs">
-          <label>Plaintext</label>
-          <textarea name="plaintext" id="plaintext">This is a test message for AES encryption demonstration in EECE 455/632.</textarea>
+      <div class="page-grid">
+        <div class="panel input-panel">
+          <div class="field-row">
+            <div class="field">
+              <label>Key Size</label>
+              <div class="keysize-seg">
+                {% set key_size_val = trace.key_size if trace else (form_data.get('key_size')|int if form_data.get('key_size') else 128) %}
+                <label class="seg {% if key_size_val==128 %}active{% endif %}"><input type="radio" name="key_size" value="128" {% if key_size_val==128 %}checked{% endif %}>128-bit</label>
+                <label class="seg {% if key_size_val==192 %}active{% endif %}"><input type="radio" name="key_size" value="192" {% if key_size_val==192 %}checked{% endif %}>192-bit</label>
+                <label class="seg {% if key_size_val==256 %}active{% endif %}"><input type="radio" name="key_size" value="256" {% if key_size_val==256 %}checked{% endif %}>256-bit</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Encryption Key (Hex)</label>
+            <div class="input-row">
+              <input id="key_hex" name="key_hex" value="{{ form_data.get('key_hex', '87c5772944f85e1449c73656d959b84be03f5867') }}">
+              <button type="button" class="small generate-btn" id="genKey">🔀 Generate</button>
+            </div>
+            <div class="hint">Hex only (0-9, a-f). Size must match the selected key length.</div>
+          </div>
+
+          <div class="field split">
+            <div id="ivGroup" class="field">
+              <label>Initialization Vector (IV) - Hex</label>
+              <div class="input-row">
+                <input id="iv_hex" name="iv_hex" value="{{ form_data.get('iv_hex', '3000b4a3de198554f4f2338a14039988') }}">
+                <button type="button" class="small generate-btn" id="genIV">🔀 Generate</button>
+              </div>
+            </div>
+
+            <div id="counterGroup" class="field">
+              <label>Counter (hex, 16 bytes) — CTR</label>
+              <div class="input-row">
+                <input id="counter_hex" name="counter_hex" value="{{ form_data.get('counter_hex', '00000000000000000000000000000000') }}">
+                <button type="button" class="small generate-btn" id="genCtr">🔀 Generate</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field" id="encryptInputs">
+            <label>Plaintext</label>
+            <textarea name="plaintext" id="plaintext">{{ form_data.get('plaintext', 'This is a test message for AES encryption demonstration in EECE 455/632.') }}</textarea>
+          </div>
+
+          <div class="field" id="decryptInputs" style="display:none">
+            <label>Ciphertext (hex)</label>
+            <textarea name="cipher_hex" id="cipher_hex">{{ form_data.get('cipher_hex', '000102030405060708090a0b0c0d0e0f') }}</textarea>
+          </div>
+
+          <div class="actions big-actions">
+            <button type="button" class="button primary big" id="runPreviewBtn">▶ Run preview</button>
+          </div>
+          {% if error %}
+            <div class="alert">{{ error }}</div>
+          {% endif %}
         </div>
 
-        <div id="decryptInputs" style="display:none">
-          <label>Ciphertext (hex)</label>
-          <textarea name="cipher_hex" id="cipher_hex">000102030405060708090a0b0c0d0e0f</textarea>
-        </div>
+        <div class="panel output-col">
+          {% if trace %}
+            <div class="inline-result inline-inline">
+              <div class="inline-top">
+                <div>
+                  <h2>Quick output</h2>
+                  <p class="muted">Mode {{ trace.mode }} · Key {{ trace.key_size }}-bit</p>
+                </div>
+              </div>
 
-        <div class="actions big-actions">
-          <button type="button" class="button primary big" id="encryptBtn">🔒 Encrypt</button>
-          <button type="button" class="button small big" id="decryptBtn">🔓 Decrypt</button>
+              <div class="inline-body">
+                <div class="inline-card">
+                  <div class="label">Output (hex)</div>
+                  <div class="inline-hex">{{ trace.combined_cipher_hex if trace.operation == 'encrypt' else trace.combined_plain_hex }}</div>
+                </div>
+                {% if trace.operation == 'decrypt' %}
+                  <div class="inline-card">
+                    <div class="label">UTF-8</div>
+                    {% if trace.decrypted_text %}
+                      <pre class="inline-pre">{{ trace.decrypted_text }}</pre>
+                    {% else %}
+                      <div class="muted">UTF-8 decoding unavailable; showing hex only above.</div>
+                    {% endif %}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="inline-actions">
+                <button type="submit" class="button danger-btn" form="mainForm" formaction="/encrypt">Open detailed steps</button>
+              </div>
+            </div>
+          {% else %}
+            <div class="placeholder">
+              <p class="label">Preview</p>
+              <h3>Output will appear here</h3>
+              <p class="muted">Encrypt or decrypt to see combined hex and optional UTF-8 rendering.</p>
+            </div>
+          {% endif %}
         </div>
-        <div style="height:12px"></div>
-        <div class="note">Padding used: zero bytes + one trailing byte containing pad length (project requirement).</div>
       </div>
     </form>
   </div>

@@ -37,13 +37,16 @@ function setHandlers() {
   // Mode tab handling
   const modeTabs = document.querySelectorAll('.mode-tab');
   const modeInput = document.getElementById('modeInput') || document.querySelector('select[name="mode"]');
+  const modeNameSpan = document.getElementById('modeNameSpan');
   modeTabs.forEach(t => t.addEventListener('click', (e) => {
     modeTabs.forEach(x => x.classList.remove('active'));
     e.currentTarget.classList.add('active');
-    // also update hidden select if present
-    if (modeInput) modeInput.value = e.currentTarget.dataset.mode;
-    // show/hide IV and counter controls depending on mode
     const mode = e.currentTarget.dataset.mode;
+    // also update hidden select if present
+    if (modeInput) modeInput.value = mode;
+    // update mode name in learn button
+    if (modeNameSpan) modeNameSpan.textContent = mode;
+    // show/hide IV and counter controls depending on mode
     const ivGroup = document.getElementById('ivGroup');
     const counterGroup = document.getElementById('counterGroup');
     if (ivGroup && counterGroup) {
@@ -60,6 +63,24 @@ function setHandlers() {
     }
   }));
 
+  // Learn mode button
+  const modeInfoBtn = document.getElementById('modeInfoBtn');
+  if (modeInfoBtn) {
+    modeInfoBtn.addEventListener('click', () => {
+      const mode = modeInput ? modeInput.value : 'ECB';
+      window.location.href = '/mode-info/' + mode;
+    });
+  }
+  
+  // Legacy support for learnModeBtn
+  const learnModeBtn = document.getElementById('learnModeBtn');
+  if (learnModeBtn) {
+    learnModeBtn.addEventListener('click', () => {
+      const mode = modeInput ? modeInput.value : 'ECB';
+      window.location.href = '/mode-info/' + mode;
+    });
+  }
+
   // Key-size segmented control - visually highlight selected
   const keySegs = document.querySelectorAll('.keysize-seg .seg');
   keySegs.forEach(seg => {
@@ -71,13 +92,51 @@ function setHandlers() {
     });
   });
 
-  // Big encrypt/decrypt buttons: set operation hidden input then submit
-  const encryptBtn = document.getElementById('encryptBtn');
-  const decryptBtn = document.getElementById('decryptBtn');
+  // Big encrypt/decrypt buttons: set operation hidden input then submit to inline preview
+  const opEncryptToggle = document.getElementById('opEncryptToggle');
+  const opDecryptToggle = document.getElementById('opDecryptToggle');
+  const runPreviewBtn = document.getElementById('runPreviewBtn');
   const operationInput = document.getElementById('operationInput');
   const mainForm = document.getElementById('mainForm');
-  if (encryptBtn) encryptBtn.addEventListener('click', () => { operationInput.value = 'encrypt'; mainForm.submit(); });
-  if (decryptBtn) decryptBtn.addEventListener('click', () => { operationInput.value = 'decrypt'; mainForm.submit(); });
+  const encryptInputs = document.getElementById('encryptInputs');
+  const decryptInputs = document.getElementById('decryptInputs');
+  const viewDetailsBtn = document.getElementById('viewDetailsBtn');
+
+  const setOperation = (op) => {
+    if (operationInput) operationInput.value = op;
+    if (encryptInputs) encryptInputs.style.display = op === 'encrypt' ? '' : 'none';
+    if (decryptInputs) decryptInputs.style.display = op === 'decrypt' ? '' : 'none';
+    if (opEncryptToggle) opEncryptToggle.classList.toggle('active', op === 'encrypt');
+    if (opDecryptToggle) opDecryptToggle.classList.toggle('active', op === 'decrypt');
+    if (runPreviewBtn) {
+      runPreviewBtn.textContent = op === 'encrypt' ? '▶ Run encrypt preview' : '▶ Run decrypt preview';
+    }
+  };
+
+  if (opEncryptToggle) opEncryptToggle.addEventListener('click', () => setOperation('encrypt'));
+  if (opDecryptToggle) opDecryptToggle.addEventListener('click', () => setOperation('decrypt'));
+
+  if (runPreviewBtn) runPreviewBtn.addEventListener('click', () => {
+    if (!operationInput.value) setOperation('encrypt');
+    if (mainForm) {
+      mainForm.action = '/';
+      mainForm.submit();
+    }
+  });
+
+  if (viewDetailsBtn) viewDetailsBtn.addEventListener('click', () => {
+    // Use whichever operation is currently selected, defaulting to encrypt
+    if (!operationInput.value) setOperation('encrypt');
+    if (mainForm) {
+      mainForm.action = '/encrypt';
+      mainForm.submit();
+    }
+  });
+
+  // Set initial visibility based on the current operation value
+  if (operationInput && operationInput.value) {
+    setOperation(operationInput.value);
+  }
 
   // Initialize visibility based on default active mode tab
   const activeTab = document.querySelector('.mode-tab.active');
