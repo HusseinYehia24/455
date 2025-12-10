@@ -2,97 +2,167 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>AES Result</title>
+  <title>AES Result - Detailed Steps</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/main.js" defer></script>
 </head>
 <body>
   <div class="container">
-    <div class="header-row">
+    <div class="result-hero">
       <div>
-        <h1>AES Result</h1>
-        <p class="muted">Mode: <strong>{{trace.mode}}</strong> • Key size: <strong>{{trace.key_size}}</strong></p>
-        <div class="result-actions">
-        </div>
-      </div>
-      <div class="meta">
-        <p><strong>IV:</strong> {{trace.iv}}</p>
-        <p><strong>Counter:</strong> {{trace.counter}}</p>
+        <p class="eyebrow">AES Detailed View</p>
+        <h1>{{ 'Encryption' if trace.operation == 'encrypt' else 'Decryption' }} Results</h1>
+        <p class="muted">Mode: <strong>{{trace.mode}}</strong> • Key size: <strong>{{trace.key_size}}-bit</strong></p>
       </div>
     </div>
 
-    <h2>Round keys</h2>
-    <div class="round-keys">
-      {% for rk in trace.round_keys %}
-        <div class="rk">
-          <div class="rk-title">Round {{ loop.index0 }}</div>
-          <div class="rk-words">
-            {% for w in rk %}
-              <div class="word">{{w}}</div>
-            {% endfor %}
-          </div>
-        </div>
-      {% endfor %}
-    </div>
-
-    <h2>Block Division</h2>
-    <p class="muted">The input was split into <strong>{{ trace.blocks|length }}</strong> block(s):</p>
-    <div class="block-division-cards">
-      {% for b in trace.blocks %}
-        <div class="block-card" data-block-index="{{ loop.index0 }}">
-          <div class="card-head">
-            <div class="card-title">Block {{ loop.index0 }}</div>
-            <div class="card-actions">
-              <button class="small copy-plain" data-hex="{{ b.plain }}">Copy Plain</button>
-              <button class="small copy-cipher" data-hex="{{ b.cipher }}">Copy Cipher</button>
-              <button class="small toggle-detail" data-block-index="{{ loop.index0 }}">Show</button>
+    <div class="result-section">
+      <h2 class="section-title">Round Keys</h2>
+      <div class="round-keys">
+        {% for rk in trace.round_keys %}
+          {% set has_steps = loop.index0 > 0 and trace.key_expansion_traces and loop.index0 < trace.key_expansion_traces|length and trace.key_expansion_traces[loop.index0]|length > 0 %}
+          <div class="rk">
+            <div class="rk-header">
+              <div class="rk-title">Round {{ loop.index0 }}</div>
+              {% if has_steps %}
+                <button class="rk-toggle-btn" data-round="{{ loop.index0 }}">
+                  <span class="toggle-icon">▼</span> Show
+                </button>
+              {% endif %}
             </div>
+            <div class="rk-content">
+              <div class="rk-words">
+                {% set round_num = loop.index0 %}
+                {% for w in rk %}
+                  <div class="word-container">
+                    <div class="word-label">W{{ (round_num * 4) + loop.index0 }}</div>
+                    <div class="word">{{w}}</div>
+                  </div>
+                {% endfor %}
+              </div>
+              {% if loop.index0 == 0 %}
+                <div class="rk-note">
+                  <em>Round 0 is the original cipher key (no computation needed)</em>
+                </div>
+              {% elif has_steps %}
+                <div class="rk-steps" data-round-steps="{{ loop.index0 }}" style="display:none;">
+                  <div class="rk-computation">
+                    <div class="computation-title">🔧 Key Expansion Computation Steps:</div>
+                    {% set current_round = loop.index0 %}
+                    {% for step in trace.key_expansion_traces[loop.index0] %}
+                      <div class="computation-step">
+                        <div class="step-label">W{{ step.word_index }}:</div>
+                        <div class="step-details">
+                          {% if step.type == 'g_function' %}
+                            <div class="step-item"><span class="step-op">W[{{ step.word_index - 1 }}]:</span> <code>{{ step.prev_word }}</code></div>
+                            <div class="step-item"><span class="step-op">→ RotWord:</span> <code>{{ step.rotated }}</code></div>
+                            <div class="step-item"><span class="step-op">→ SubWord:</span> <code>{{ step.subbed }}</code></div>
+                            <div class="step-item"><span class="step-op">⊕ Rcon[{{ current_round }}]:</span> <code>{{ step.rcon }}</code> = <code>{{ step.after_rcon }}</code></div>
+                            <div class="step-item"><span class="step-op">⊕ W[{{ step.xor_with_index }}]:</span> <code>{{ step.xor_with }}</code></div>
+                          {% elif step.type == 'subword' %}
+                            <div class="step-item"><span class="step-op">W[{{ step.word_index - 1 }}]:</span> <code>{{ step.prev_word }}</code></div>
+                            <div class="step-item"><span class="step-op">→ SubWord:</span> <code>{{ step.subbed }}</code></div>
+                            <div class="step-item"><span class="step-op">⊕ W[{{ step.xor_with_index }}]:</span> <code>{{ step.xor_with }}</code></div>
+                          {% else %}
+                            <div class="step-item"><span class="step-op">W[{{ step.word_index - 1 }}]:</span> <code>{{ step.prev_word }}</code></div>
+                            <div class="step-item"><span class="step-op">⊕ W[{{ step.xor_with_index }}]:</span> <code>{{ step.xor_with }}</code></div>
+                          {% endif %}
+                          <div class="step-result"><span class="step-op">W[{{ step.word_index }}] =</span> <code class="result-code">{{ step.result }}</code></div>
+                        </div>
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+
+
+    <div class="result-section">
+      <h2 class="section-title">Block Division</h2>
+      <div class="block-division">
+        <div class="inline-card" style="background:linear-gradient(180deg,#ffffff,#f8fbff);border:1px solid rgba(4,120,87,0.12);">
+          <div class="card-head" style="margin-bottom:6px;">
+            <div class="card-title">Full {{ 'Plaintext' if trace.operation == 'encrypt' else 'Ciphertext' }}</div>
           </div>
           <div class="card-body">
-            <div class="card-row"><strong>Plain:</strong> <code class="hex-preview">{{ b.plain[:48] }}{% if b.plain|length > 48 %}…{% endif %}</code></div>
-            <div class="card-row"><strong>Cipher:</strong> <code class="hex-preview">{{ b.cipher[:48] }}{% if b.cipher|length > 48 %}…{% endif %}</code></div>
-            <div class="card-detail" style="display:none;">
-              <div><strong>Full Plain (hex):</strong> <code class="full-plain">{{ b.plain }}</code></div>
-              <div><strong>Full Cipher (hex):</strong> <code class="full-cipher">{{ b.cipher }}</code></div>
+            {% if trace.operation == 'encrypt' %}
+              <div class="card-row"><strong>Text:</strong> <code class="full-plain">{{ trace.plaintext_raw }}</code></div>
+              {% if trace.plaintext_hex %}
+                <div class="card-row"><strong>Plain (hex):</strong> <code class="full-plain">{{ trace.plaintext_hex }}</code></div>
+              {% endif %}
+              {% if trace.padded_hex %}
+                <div class="card-row"><strong>Padded (hex):</strong> <code class="full-plain">{{ trace.padded_hex }}</code></div>
+              {% endif %}
+            {% else %}
+              {% if trace.combined_cipher_hex %}
+                <div class="card-row"><strong>Cipher (hex):</strong> <code class="full-plain">{{ trace.combined_cipher_hex }}</code></div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      <p class="muted">The input was split into <strong>{{ trace.blocks|length }}</strong> block(s) of 16 bytes each:</p>
+      <div class="block-chips">
+        {% for b in trace.blocks %}
+          <div class="block-chip-card">
+            <div class="block-chip-label">Block {{ loop.index0 }}</div>
+            <div class="block-chip-row">
+              {% if trace.operation == 'encrypt' %}
+                <div class="block-chip-pill" title="Plain (hex)">{{ b.plain }}</div>
+              {% else %}
+                <div class="block-chip-pill" title="Cipher (hex)">{{ b.cipher }}</div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="result-section">
+      <h2 class="section-title">Step-by-Step Transformations</h2>
+      <div class="mode-diagram">
+        {% set op_suffix = 'E' if trace.operation == 'encrypt' else 'D' %}
+        <img src="{{ url_for('static', filename='../images/' + trace.mode + '-' + op_suffix + '.png') }}" alt="{{ trace.mode }} {{ 'Encryption' if trace.operation == 'encrypt' else 'Decryption' }} Diagram" class="mode-diagram-img">
+      </div>
+      {% for b in trace.blocks %}
+      <div class="block" data-block-index="{{ loop.index0 }}">
+        <div class="block-head-new">
+          <div class="block-title">Block {{ loop.index0 }}</div>
+          <div class="block-io-container">
+            <div class="block-io-item input">
+              <div class="io-label">Input</div>
+              <div class="io-value" title="{{ 'Plaintext' if trace.operation == 'encrypt' else 'Ciphertext' }}">{{ b.plain if trace.operation == 'encrypt' else b.cipher }}</div>
+            </div>
+            <div class="block-io-divider">→</div>
+            <div class="block-io-item output">
+              <div class="io-label">Output</div>
+              <div class="io-value" title="{{ 'Ciphertext' if trace.operation == 'encrypt' else 'Plaintext' }}">{{ b.cipher if trace.operation == 'encrypt' else b.plain }}</div>
             </div>
           </div>
         </div>
-      {% endfor %}
-    </div>
-
-    <h2>Blocks</h2>
-    {% for b in trace.blocks %}
-      <div class="block" data-block-index="{{ loop.index0 }}">
-        <div class="block-head">
-          <div>Block {{ loop.index0 }} — Plain: <code>{{b.plain}}</code></div>
-          <div>Cipher: <code>{{b.cipher}}</code></div>
-        </div>
         <div class="actions">
-          <button type="button" class="small show-steps-btn" data-block-index="{{ loop.index0 }}">Show Steps</button>
+          <button type="button" class="small show-mode-ops-btn" data-block-index="{{ loop.index0 }}">Show Mode Operations</button>
+          <button type="button" class="small show-steps-btn" data-block-index="{{ loop.index0 }}">Show AES Steps</button>
         </div>
-        <div class="note relation-row">
-          {% if trace.mode == 'CBC' %}
-            {% if loop.index0 == 0 %}
-              <span class="badge">XOR with IV</span>
-            {% else %}
-              <span class="badge">Uses previous ciphertext (Block {{ loop.index0 - 1 }})</span>
-            {% endif %}
-          {% elif trace.mode == 'CFB' %}
-            {% if loop.index0 == 0 %}
-              <span class="badge">Feedback: IV → keystream</span>
-            {% else %}
-              <span class="badge">Feedback: prev ciphertext → keystream</span>
-            {% endif %}
-          {% elif trace.mode == 'OFB' %}
-            <span class="badge">Output Feedback: keystream independent of plaintext</span>
-          {% elif trace.mode == 'CTR' %}
-            <span class="badge">Counter-based keystream (block {{ loop.index0 }})</span>
-          {% else %}
-            <span class="badge">Independent block (ECB)</span>
-          {% endif %}
+        
+        {% if b.mode_operations %}
+        <div class="mode-ops-container" data-mode-ops="{{ loop.index0 }}" style="display:none;">
+          <div class="mode-ops-title">🔄 {{ trace.mode }} Mode Operations for Block {{ loop.index0 }}</div>
+          {% for mop in b.mode_operations %}
+            <div class="mode-op-step">
+              <div class="mode-op-label">{{ mop.desc }}</div>
+              <div class="mode-op-value"><code>{{ mop.value }}</code></div>
+            </div>
+          {% endfor %}
         </div>
-
-        <div class="grid states-grid steps-visible">
+        {% endif %}
+        
+        <div class="grid states-grid" style="display: none;">
         {% if b.steps is defined %}
           {% for step in b.steps %}
             <div class="state-wrap">
@@ -127,16 +197,18 @@
         </div>
       </div>
     {% endfor %}
+    </div>
 
-    <p class="actions"><a href="/">Back</a></p>
-    {% if trace.operation == 'decrypt' %}
-      <div class="decrypt-result">
-        <h3>Decrypted text (UTF-8 if available)</h3>
-        {% if trace.decrypted_text %}
-          <pre>{{ trace.decrypted_text }}</pre>
-        {% else %}
-          <p class="muted">Unable to decode plaintext as UTF-8 — raw hex output shown per-block.</p>
-        {% endif %}
+    <div class="result-section">
+      <a href="/" class="button primary big back-home-btn">← Back to Home</a>
+    </div>
+
+    {% if trace.operation == 'decrypt' and trace.decrypted_text %}
+      <div class="result-section decrypt-result-section">
+        <h2 class="section-title">Decrypted Text (UTF-8)</h2>
+        <div class="decrypt-result-card">
+          <pre class="decrypt-text">{{ trace.decrypted_text }}</pre>
+        </div>
       </div>
     {% endif %}
   </div>

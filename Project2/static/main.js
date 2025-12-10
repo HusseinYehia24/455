@@ -167,9 +167,22 @@ function setHandlers() {
       if (!block) return;
       const grid = block.querySelector('.states-grid');
       if (!grid) return;
-      const hidden = grid.style.display === 'none';
-      grid.style.display = hidden ? '' : 'none';
-      btn.textContent = hidden ? 'Hide Steps' : 'Show Steps';
+      const isHidden = grid.style.display === 'none' || grid.style.display === '';
+      grid.style.display = isHidden ? 'flex' : 'none';
+      btn.textContent = isHidden ? 'Hide AES Steps' : 'Show AES Steps';
+    });
+  });
+
+  // Show mode operations button
+  const showModeOpsBtns = document.querySelectorAll('.show-mode-ops-btn');
+  showModeOpsBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const idx = btn.dataset.blockIndex;
+      const container = document.querySelector('[data-mode-ops="' + idx + '"]');
+      if (!container) return;
+      const isHidden = container.style.display === 'none' || container.style.display === '';
+      container.style.display = isHidden ? 'block' : 'none';
+      btn.textContent = isHidden ? 'Hide Mode Operations' : 'Show Mode Operations';
     });
   });
 
@@ -201,6 +214,20 @@ function setHandlers() {
     const showing = detail.style.display !== 'none';
     detail.style.display = showing ? 'none' : '';
     b.textContent = showing ? 'Show' : 'Hide';
+  }));
+
+  // Round key toggle buttons
+  const rkToggleBtns = document.querySelectorAll('.rk-toggle-btn');
+  rkToggleBtns.forEach(btn => btn.addEventListener('click', (e) => {
+    const round = btn.dataset.round;
+    const stepsDiv = document.querySelector('[data-round-steps="' + round + '"]');
+    if (!stepsDiv) return;
+    const showing = stepsDiv.style.display !== 'none';
+    stepsDiv.style.display = showing ? 'none' : '';
+    btn.classList.toggle('active', !showing);
+    btn.innerHTML = showing 
+      ? '<span class="toggle-icon">▼</span> Show' 
+      : '<span class="toggle-icon">▼</span> Hide';
   }));
 }
 

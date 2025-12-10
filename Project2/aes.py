@@ -115,6 +115,124 @@ class AES:
             round_keys.append(round_key)
         return round_keys
 
+    def key_expansion_with_trace(self, key):
+        """Generate round keys with detailed computation steps for each round"""
+        key_bits = self.key_size
+        words_in_key = key_bits // 32
+        total_rounds = self.n_rounds
+        total_words = 4 * (total_rounds + 1)
+        all_words = [0] * total_words
+        traces = []  # Store computation details for each round
+        
+        # Initial key words
+        for i in range(words_in_key):
+            word = (key[4*i] << 24) | (key[4*i+1] << 16) | (key[4*i+2] << 8) | key[4*i+3]
+            all_words[i] = word
+        
+        # Generate remaining words with traces
+        for i in range(words_in_key, total_words):
+            prev_word = all_words[i-1]
+            round_idx = i // 4
+            trace = None
+            
+            if i % words_in_key == 0:
+                # Apply G function (RotWord + SubWord + Rcon)
+                round_num = i // words_in_key
+                
+                # Step 1: RotWord
+                rotated = ((prev_word << 8) & 0xFFFFFFFF) | (prev_word >> 24)
+                
+                # Step 2: SubWord
+                byte1 = (rotated >> 24) & 0xFF
+                byte2 = (rotated >> 16) & 0xFF
+                byte3 = (rotated >> 8) & 0xFF
+                byte4 = rotated & 0xFF
+                sub_byte1 = s_box[byte1 >> 4][byte1 & 0x0F]
+                sub_byte2 = s_box[byte2 >> 4][byte2 & 0x0F]
+                sub_byte3 = s_box[byte3 >> 4][byte3 & 0x0F]
+                sub_byte4 = s_box[byte4 >> 4][byte4 & 0x0F]
+                sub_word = (sub_byte1 << 24) | (sub_byte2 << 16) | (sub_byte3 << 8) | sub_byte4
+                
+                # Step 3: XOR with Rcon
+                round_constant = rcon[round_num] << 24
+                temp = sub_word ^ round_constant
+                
+                # Calculate result
+                result = all_words[i - words_in_key] ^ temp
+                
+                # Store trace with G function
+                trace = {
+                    'round': round_idx,
+                    'word_index': i,
+                    'type': 'g_function',
+                    'prev_word': f'{prev_word:08x}',
+                    'rotated': f'{rotated:08x}',
+                    'subbed': f'{sub_word:08x}',
+                    'rcon': f'{round_constant:08x}',
+                    'after_rcon': f'{temp:08x}',
+                    'xor_with': f'{all_words[i - words_in_key]:08x}',
+                    'xor_with_index': i - words_in_key,
+                    'result': f'{result:08x}'
+                }
+                    
+            elif words_in_key > 6 and i % words_in_key == 4:
+                # SubWord only (for 256-bit keys)
+                byte1 = (prev_word >> 24) & 0xFF
+                byte2 = (prev_word >> 16) & 0xFF
+                byte3 = (prev_word >> 8) & 0xFF
+                byte4 = prev_word & 0xFF
+                sub_byte1 = s_box[byte1 >> 4][byte1 & 0x0F]
+                sub_byte2 = s_box[byte2 >> 4][byte2 & 0x0F]
+                sub_byte3 = s_box[byte3 >> 4][byte3 & 0x0F]
+                sub_byte4 = s_box[byte4 >> 4][byte4 & 0x0F]
+                temp = (sub_byte1 << 24) | (sub_byte2 << 16) | (sub_byte3 << 8) | sub_byte4
+                
+                result = all_words[i - words_in_key] ^ temp
+                
+                trace = {
+                    'round': round_idx,
+                    'word_index': i,
+                    'type': 'subword',
+                    'prev_word': f'{prev_word:08x}',
+                    'subbed': f'{temp:08x}',
+                    'xor_with': f'{all_words[i - words_in_key]:08x}',
+                    'xor_with_index': i - words_in_key,
+                    'result': f'{result:08x}'
+                }
+            else:
+                # Simple XOR
+                temp = prev_word
+                result = all_words[i - words_in_key] ^ temp
+                
+                trace = {
+                    'round': round_idx,
+                    'word_index': i,
+                    'type': 'xor',
+                    'prev_word': f'{prev_word:08x}',
+                    'xor_with': f'{all_words[i - words_in_key]:08x}',
+                    'xor_with_index': i - words_in_key,
+                    'result': f'{result:08x}'
+                }
+            
+            all_words[i] = all_words[i - words_in_key] ^ temp
+            
+            # Add trace to appropriate round
+            if trace:
+                if round_idx < len(traces):
+                    traces[round_idx].append(trace)
+                else:
+                    while len(traces) < round_idx:
+                        traces.append([])
+                    traces.append([trace])
+        
+        # Group into round keys
+        round_keys = []
+        for i in range(0, total_words, 4):
+            round_key = all_words[i:i+4]
+            round_keys.append(round_key)
+        
+        return round_keys, traces
+
     def _apply_G(self, word, round_num):
         # Rotate left by one byte
         temp = ((word << 8) & 0xFFFFFFFF) | (word >> 24)
